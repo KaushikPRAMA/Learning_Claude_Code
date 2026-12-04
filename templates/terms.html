@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Terms and Conditions — Spendly{% endblock %}
+
+{% block content %}
+
+<section class="auth-section">
+    <div class="auth-container">
+
+        <div class="auth-header">
+            <h1 class="auth-title">Terms and Conditions</h1>
+            <p class="auth-subtitle">Last updated: December 2026</p>
+        </div>
+
+        <div class="auth-card">
+
+            <h2>1. Acceptance of Terms</h2>
+            <p>By creating an account or using Spendly, you agree to these Terms and Conditions. If you do not agree, please do not use the service.</p>
+
+            <h2>2. Use of Service</h2>
+            <p>Spendly is a personal expense tracking application. You may use it to record, categorise and review your own expenses for personal, non-commercial purposes. You agree not to misuse the service, attempt to access other users' accounts, or interfere with its operation.</p>
+
+            <h2>3. User Data</h2>
+            <p>You are responsible for the accuracy of the information you enter, including your name, email address and expense records. Your data is used only to provide the features of Spendly. You may request deletion of your account and associated data by contacting us.</p>
+
+            <h2>4. Limitations of Liability</h2>
+            <p>Spendly is provided "as is" without warranties of any kind. We do not guarantee that the service will be uninterrupted or error-free, and we are not liable for any financial decisions made based on the information shown in the app. To the fullest extent permitted by law, our liability is limited to the amount you have paid for the service, if any.</p>
+
+            <h2>5. Changes to Terms</h2>
+            <p>We may update these Terms from time to time. When we do, we will revise the "Last updated" date above. Continued use of Spendly after changes take effect means you accept the updated Terms.</p>
+
+        </div>
+
+        <p class="auth-switch">
+            <a href="{{ url_for('landing') }}">Back to home</a>
+        </p>
+
+    </div>
+</section>
+
+{% endblock %}
