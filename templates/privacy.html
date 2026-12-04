@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy Policy — Spendly{% endblock %}
+
+{% block content %}
+
+<section class="auth-section">
+    <div class="auth-container legal-container">
+
+        <div class="auth-header">
+            <h1 class="auth-title">Privacy Policy</h1>
+            <p class="auth-subtitle">Last updated: December 2026</p>
+        </div>
+
+        <div class="auth-card">
+
+            <h2 class="legal-heading">1. Data We Collect</h2>
+            <p class="legal-text">When you create an account, we collect your name and email address. When you use Spendly, we also store the expense records you enter, such as amount, category, date and description.</p>
+
+            <h2 class="legal-heading">2. How We Use Your Data</h2>
+            <p class="legal-text">We use your information only to run Spendly: to sign you in, to show your expenses and spending summaries, and to keep your account working. We do not sell your personal data or use it for advertising.</p>
+
+            <h2 class="legal-heading">3. Data Storage</h2>
+            <p class="legal-text">Your data is stored in the Spendly database. We take reasonable steps to protect it, but no system is completely secure, so please use a strong password and keep it private.</p>
+
+            <h2 class="legal-heading">4. Third-Party Services</h2>
+            <p class="legal-text">Spendly loads fonts from Google Fonts, which may receive your IP address and browser information when the page loads. We do not share your expense data with any other third-party services.</p>
+
+            <h2 class="legal-heading">5. Contact Us</h2>
+            <p class="legal-text">If you have questions about this Privacy Policy or want your data deleted, please contact the Spendly team through the email address listed on our website.</p>
+
+        </div>
+
+        <p class="auth-switch">
+            <a href="{{ url_for('landing') }}">Back to home</a>
+        </p>
+
+    </div>
+</section>
+
+{% endblock %}
