@@ -71,26 +71,28 @@
             <h2 class="profile-card-title">Your expenses</h2>
 
             {% if expenses %}
-            <table class="expense-table">
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Category</th>
-                        <th>Description</th>
-                        <th class="amount-col">Amount</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for expense in expenses %}
-                    <tr>
-                        <td>{{ expense.date }}</td>
-                        <td><span class="category-pill">{{ expense.category }}</span></td>
-                        <td>{{ expense.description or "—" }}</td>
-                        <td class="amount-col">₹{{ "%.2f"|format(expense.amount) }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="expense-table-wrap">
+                <table class="expense-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th class="amount-col">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in expenses %}
+                        <tr>
+                            <td>{{ expense.date }}</td>
+                            <td><span class="category-pill">{{ expense.category }}</span></td>
+                            <td>{{ expense.description or "—" }}</td>
+                            <td class="amount-col">₹{{ "%.2f"|format(expense.amount) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
             {% else %}
             <p class="profile-empty">No expenses yet.</p>
             {% endif %}

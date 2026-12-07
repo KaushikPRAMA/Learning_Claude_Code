@@ -90,7 +90,11 @@ def login():
             "login.html", error="Email and password are required.", email=email
         ), 400
 
-    user = get_user_by_email(email)
+    try:
+        user = get_user_by_email(email)
+    except sqlite3.Error:
+        return redirect(url_for("landing"))
+
     hash_to_check = user["password_hash"] if user else DUMMY_HASH
     password_ok = check_password_hash(hash_to_check, password)
 
