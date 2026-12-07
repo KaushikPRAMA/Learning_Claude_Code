@@ -7,13 +7,27 @@ from flask import (
     redirect,
     render_template,
     request,
+    session,
     url_for,
 )
+from werkzeug.security import check_password_hash, generate_password_hash
 
-from database.db import create_user, get_db, init_db, seed_db
+from database.db import (
+    create_user,
+    get_category_totals,
+    get_db,
+    get_expenses_by_user,
+    get_user_by_email,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 app = Flask(__name__)
 app.secret_key = "dev-secret-change-me"
+
+# Used when the email is unknown so login takes the same time as a real check.
+DUMMY_HASH = generate_password_hash("unused-dummy-password")
 
 with app.app_context():
     init_db()
@@ -31,6 +45,8 @@ def landing():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    if session.get("user_id") is not None:
+        return redirect(url_for("profile"))
     if request.method == "GET":
         return render_template("register.html")
     if request.method != "POST":
@@ -59,9 +75,33 @@ def register():
     return redirect(url_for("login"))
 
 
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    return render_template("login.html")
+    if session.get("user_id") is not None:
+        return redirect(url_for("profile"))
+    if request.method == "GET":
+        return render_template("login.html")
+
+    email = request.form.get("email", "").strip()
+    password = request.form.get("password", "")
+
+    if not email or not password:
+        return render_template(
+            "login.html", error="Email and password are required.", email=email
+        ), 400
+
+    user = get_user_by_email(email)
+    hash_to_check = user["password_hash"] if user else DUMMY_HASH
+    password_ok = check_password_hash(hash_to_check, password)
+
+    if user is None or not password_ok:
+        return render_template(
+            "login.html", error="Invalid email or password.", email=email
+        ), 400
+
+    session.clear()
+    session["user_id"] = user["id"]
+    return redirect(url_for("profile"))
 
 
 @app.route("/terms")
@@ -80,12 +120,69 @@ def privacy():
 
 @app.route("/logout")
 def logout():
-    return "Logout — coming in Step 3"
+    session.clear()
+    return redirect(url_for("landing"))
+
+
+# Share of total spending (in %) at which each category gets a tip.
+ADVICE_RULES = {
+    "Bills": (35, "Bills take most of your budget. Check for cheaper plans when they renew."),
+    "Food": (30, "Food is a large share of your spending. Cooking at home a few more days a week can cut this."),
+    "Shopping": (20, "Shopping takes a big share. Try waiting 48 hours before non-essential purchases."),
+    "Health": (20, "Health spending is high. Ask whether a generic medicine or preventive care could lower costs."),
+    "Entertainment": (15, "Entertainment is adding up. Cancel subscriptions you rarely use."),
+    "Transport": (15, "Transport costs are high. A monthly transit pass or shared rides can reduce them."),
+    "Other": (15, "Miscellaneous spending is high. Track small purchases for a month to find patterns."),
+}
+
+
+def build_advice(breakdown, total):
+    """Return up to 3 spending tips based on each category's share of total."""
+    if not breakdown or total <= 0:
+        return ["Add some expenses to get personalised tips."]
+
+    tips = []
+    for row in breakdown:
+        rule = ADVICE_RULES.get(row["category"])
+        if rule and row["percent"] >= rule[0]:
+            tips.append(rule[1])
+    if not tips:
+        return ["Your spending is well spread across categories. Keep tracking regularly."]
+    return tips[:3]
 
 
 @app.route("/profile")
 def profile():
-    return "Profile page — coming in Step 4"
+    user_id = session.get("user_id")
+    if user_id is None:
+        return redirect(url_for("login"))
+
+    user = get_user_by_id(user_id)
+    if user is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    expenses = get_expenses_by_user(user_id)
+    total = sum(expense["amount"] for expense in expenses)
+    breakdown = [
+        {
+            "category": row["category"],
+            "total": row["total"],
+            "count": row["count"],
+            "percent": round(row["total"] / total * 100) if total else 0,
+        }
+        for row in get_category_totals(user_id)
+    ]
+    average = total / len(expenses) if expenses else 0
+    return render_template(
+        "profile.html",
+        user=user,
+        expenses=expenses,
+        total=total,
+        average=average,
+        breakdown=breakdown,
+        advice=build_advice(breakdown, total),
+    )
 
 
 @app.route("/expenses/add")

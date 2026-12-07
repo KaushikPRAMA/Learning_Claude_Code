@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Profile — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<section class="profile-section">
+    <div class="profile-container">
+
+        <div class="profile-header">
+            <div>
+                <h1 class="profile-title">Hi, {{ user.name }}</h1>
+                <p class="profile-subtitle">{{ user.email }}</p>
+            </div>
+            <div class="profile-total">
+                <span class="profile-total-label">Total spent</span>
+                <span class="profile-total-amount">₹{{ "%.2f"|format(total) }}</span>
+            </div>
+        </div>
+
+        <div class="dash-stats">
+            <div class="dash-stat">
+                <span class="dash-stat-label">Expenses</span>
+                <span class="dash-stat-value">{{ expenses|length }}</span>
+            </div>
+            <div class="dash-stat">
+                <span class="dash-stat-label">Average per expense</span>
+                <span class="dash-stat-value">₹{{ "%.2f"|format(average) }}</span>
+            </div>
+            <div class="dash-stat">
+                <span class="dash-stat-label">Categories</span>
+                <span class="dash-stat-value">{{ breakdown|length }}</span>
+            </div>
+        </div>
+
+        <div class="dash-grid">
+            <div class="profile-card">
+                <h2 class="profile-card-title">Where your money goes</h2>
+                {% if breakdown %}
+                <div class="dash-breakdown">
+                    {% for row in breakdown %}
+                    <div class="dash-row">
+                        <span class="dash-cat">{{ row.category }}</span>
+                        <div class="dash-bar-track">
+                            <div class="dash-bar" style="width: {{ row.percent }}%"></div>
+                        </div>
+                        <span class="dash-amt">₹{{ "%.2f"|format(row.total) }} <span class="dash-pct">{{ row.percent }}%</span></span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="profile-empty">No spending to show yet.</p>
+                {% endif %}
+            </div>
+
+            <div class="profile-card">
+                <h2 class="profile-card-title">Tips to spend less</h2>
+                <ul class="dash-tips">
+                    {% for tip in advice %}
+                    <li>{{ tip }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="profile-card">
+            <h2 class="profile-card-title">Your expenses</h2>
+
+            {% if expenses %}
+            <table class="expense-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th class="amount-col">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                    <tr>
+                        <td>{{ expense.date }}</td>
+                        <td><span class="category-pill">{{ expense.category }}</span></td>
+                        <td>{{ expense.description or "—" }}</td>
+                        <td class="amount-col">₹{{ "%.2f"|format(expense.amount) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="profile-empty">No expenses yet.</p>
+            {% endif %}
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}
