@@ -68,6 +68,19 @@ def create_user(name, email, password):
         conn.close()
 
 
+def get_user_by_email(email):
+    """Return the user row matching email (case-insensitive), or None."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT id, name, email, password_hash FROM users "
+            "WHERE LOWER(email) = LOWER(?)",
+            (email,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
 def seed_db():
     """Insert a demo user and 8 sample expenses, only if the users table is empty."""
     conn = get_db()
@@ -104,5 +117,44 @@ def seed_db():
             rows,
         )
         conn.commit()
+    finally:
+        conn.close()
+
+
+def get_user_by_id(user_id):
+    """Return the user row for user_id (id, name, email), or None."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT id, name, email FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def get_expenses_by_user(user_id):
+    """Return all expenses for user_id, newest first."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT id, amount, category, date, description FROM expenses "
+            "WHERE user_id = ? ORDER BY date DESC, id DESC",
+            (user_id,),
+        ).fetchall()
+    finally:
+        conn.close()
+
+
+def get_category_totals(user_id):
+    """Return per-category totals for user_id, largest first."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT category, SUM(amount) AS total, COUNT(*) AS count "
+            "FROM expenses WHERE user_id = ? "
+            "GROUP BY category ORDER BY total DESC",
+            (user_id,),
+        ).fetchall()
     finally:
         conn.close()
