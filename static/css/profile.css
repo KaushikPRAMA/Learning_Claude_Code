@@ -50,6 +50,7 @@
     color: var(--accent);
     font-size: 1.75rem;
     font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
 }
 
 .profile-card {
@@ -72,6 +73,11 @@
     padding: 1.5rem 0;
 }
 
+.expense-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
 .expense-table {
     width: 100%;
     border-collapse: collapse;
@@ -81,9 +87,10 @@
 .expense-table th,
 .expense-table td {
     text-align: left;
-    padding: 0.85rem 0.75rem;
+    padding: 0.75rem 0.75rem;
     border-bottom: 1px solid var(--border-soft);
     color: var(--ink-soft);
+    overflow-wrap: anywhere;
 }
 
 .expense-table th {
@@ -96,9 +103,14 @@
     border-bottom: none;
 }
 
+.expense-table tbody tr:hover td {
+    background: var(--paper);
+}
+
 .amount-col {
     text-align: right;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
 .category-pill {
@@ -106,7 +118,7 @@
     background: var(--accent-2-light);
     color: var(--accent-2);
     border-radius: 999px;
-    padding: 0.2rem 0.7rem;
+    padding: 0.25rem 0.75rem;
     font-size: 0.8rem;
     font-weight: 500;
 }
@@ -139,11 +151,12 @@
     color: var(--ink);
     font-family: var(--font-display);
     font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .dash-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
     gap: 1.5rem;
     margin-bottom: 1.5rem;
 }
@@ -184,6 +197,7 @@
     color: var(--ink-muted);
     text-align: right;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
 .dash-pct {
@@ -195,14 +209,39 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 0.9rem;
+    gap: 1rem;
 }
 
 .dash-tips li {
     background: var(--accent-light);
     color: var(--ink-soft);
     border-radius: var(--radius-sm);
-    padding: 0.85rem 1rem;
+    padding: 0.75rem 1rem;
     font-size: 0.92rem;
     line-height: 1.5;
+}
+
+/* Mobile (below 768px)                                                */
+
+@media (max-width: 768px) {
+    .profile-section {
+        padding: 2rem 1rem 3rem;
+    }
+
+    .profile-card {
+        padding: 1.25rem;
+    }
+
+    .dash-row {
+        grid-template-columns: 1fr auto;
+    }
+
+    .dash-bar-track {
+        grid-column: 1 / -1;
+        order: 3;
+    }
+
+    .expense-table {
+        min-width: 560px;
+    }
 }
