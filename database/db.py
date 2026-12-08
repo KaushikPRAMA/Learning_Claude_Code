@@ -133,28 +133,42 @@ def get_user_by_id(user_id):
         conn.close()
 
 
-def get_expenses_by_user(user_id):
-    """Return all expenses for user_id, newest first."""
+def get_expenses_by_user(user_id, start_date=None, end_date=None):
+    """Return expenses for user_id, newest first.
+
+    start_date and end_date are optional inclusive ISO (YYYY-MM-DD) bounds.
+    Passing None leaves that side unbounded.
+    """
     conn = get_db()
     try:
         return conn.execute(
             "SELECT id, amount, category, date, description FROM expenses "
-            "WHERE user_id = ? ORDER BY date DESC, id DESC",
-            (user_id,),
+            "WHERE user_id = ? "
+            "AND (? IS NULL OR date >= ?) "
+            "AND (? IS NULL OR date <= ?) "
+            "ORDER BY date DESC, id DESC",
+            (user_id, start_date, start_date, end_date, end_date),
         ).fetchall()
     finally:
         conn.close()
 
 
-def get_category_totals(user_id):
-    """Return per-category totals for user_id, largest first."""
+def get_category_totals(user_id, start_date=None, end_date=None):
+    """Return per-category totals for user_id, largest first.
+
+    start_date and end_date are optional inclusive ISO (YYYY-MM-DD) bounds.
+    Passing None leaves that side unbounded.
+    """
     conn = get_db()
     try:
         return conn.execute(
             "SELECT category, SUM(amount) AS total, COUNT(*) AS count "
-            "FROM expenses WHERE user_id = ? "
+            "FROM expenses "
+            "WHERE user_id = ? "
+            "AND (? IS NULL OR date >= ?) "
+            "AND (? IS NULL OR date <= ?) "
             "GROUP BY category ORDER BY total DESC",
-            (user_id,),
+            (user_id, start_date, start_date, end_date, end_date),
         ).fetchall()
     finally:
         conn.close()
