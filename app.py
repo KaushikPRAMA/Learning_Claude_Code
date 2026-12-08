@@ -1,5 +1,7 @@
+import re
 import sqlite3
 from datetime import date
+from decimal import Decimal
 
 from flask import (
     Flask,
@@ -21,6 +23,7 @@ from database.db import (
     get_user_by_email,
     get_user_by_id,
     init_db,
+    insert_expense,
     seed_db,
 )
 
@@ -215,9 +218,93 @@ def profile():
     )
 
 
-@app.route("/expenses/add")
+EXPENSE_CATEGORIES = (
+    "Food",
+    "Transport",
+    "Bills",
+    "Health",
+    "Entertainment",
+    "Shopping",
+    "Other",
+)
+AMOUNT_PATTERN = re.compile(r"\d+(\.\d{1,2})?")
+MAX_AMOUNT = Decimal("1000000")
+MAX_DESCRIPTION_LENGTH = 200
+
+
+def validate_expense_form(form):
+    """Validate add-expense form data.
+
+    Returns (cleaned, None) on success or (None, error_message) on the first
+    failed rule. Checks run in spec order.
+    """
+    raw_amount = form.get("amount", "").strip()
+    if not AMOUNT_PATTERN.fullmatch(raw_amount):
+        return None, "Enter an amount greater than zero."
+    amount = Decimal(raw_amount)
+    if amount <= 0:
+        return None, "Enter an amount greater than zero."
+    if amount > MAX_AMOUNT:
+        return None, "Amount must be 1,000,000 or less."
+
+    category = form.get("category", "")
+    if category not in EXPENSE_CATEGORIES:
+        return None, "Choose a valid category."
+
+    raw_date = form.get("date", "").strip()
+    date_error = "Enter a valid date that is not in the future."
+    try:
+        parsed_date = date.fromisoformat(raw_date)
+    except ValueError:
+        return None, date_error
+    # fromisoformat also accepts forms like 20260101; keep the format strict.
+    if parsed_date.isoformat() != raw_date or parsed_date > date.today():
+        return None, date_error
+
+    description = form.get("description", "").strip()
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        return None, "Description must be 200 characters or fewer."
+
+    cleaned = {
+        "amount": float(amount.quantize(Decimal("0.01"))),
+        "category": category,
+        "date": raw_date,
+        "description": description or None,
+    }
+    return cleaned, None
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
 def add_expense():
-    return "Add expense — coming in Step 7"
+    user_id = session.get("user_id")
+    if user_id is None:
+        return redirect(url_for("login"))
+
+    if request.method == "GET":
+        return render_template(
+            "add_expense.html",
+            categories=EXPENSE_CATEGORIES,
+            values={"date": date.today().isoformat()},
+            error=None,
+        )
+
+    cleaned, error = validate_expense_form(request.form)
+    if error:
+        return render_template(
+            "add_expense.html",
+            categories=EXPENSE_CATEGORIES,
+            values=request.form,
+            error=error,
+        ), 400
+
+    insert_expense(
+        user_id,
+        cleaned["amount"],
+        cleaned["category"],
+        cleaned["date"],
+        cleaned["description"],
+    )
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/edit")
