@@ -153,6 +153,21 @@ def get_expenses_by_user(user_id, start_date=None, end_date=None):
         conn.close()
 
 
+def insert_expense(user_id, amount, category, date, description):
+    """Insert one expense for user_id and return the new expense id."""
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            "INSERT INTO expenses (user_id, amount, category, date, description) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (user_id, amount, category, date, description),
+        )
+        conn.commit()
+        return cursor.lastrowid
+    finally:
+        conn.close()
+
+
 def get_category_totals(user_id, start_date=None, end_date=None):
     """Return per-category totals for user_id, largest first.
 
