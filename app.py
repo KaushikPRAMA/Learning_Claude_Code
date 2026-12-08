@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import date
 
 from flask import (
     Flask,
@@ -155,6 +156,24 @@ def build_advice(breakdown, total):
     return tips[:3]
 
 
+def read_date_arg(name):
+    """Return a validated YYYY-MM-DD query arg, or None if it is absent or blank.
+
+    Aborts with 400 for any value that is not a strict YYYY-MM-DD date.
+    """
+    raw = request.args.get(name, "").strip()
+    if not raw:
+        return None
+    try:
+        parsed = date.fromisoformat(raw)
+    except ValueError:
+        abort(400)
+    # fromisoformat also accepts forms like 20260101; keep the format strict.
+    if parsed.isoformat() != raw:
+        abort(400)
+    return raw
+
+
 @app.route("/profile")
 def profile():
     user_id = session.get("user_id")
@@ -166,7 +185,12 @@ def profile():
         session.clear()
         return redirect(url_for("login"))
 
-    expenses = get_expenses_by_user(user_id)
+    start_date = read_date_arg("start_date")
+    end_date = read_date_arg("end_date")
+    if start_date and end_date and start_date > end_date:
+        abort(400)
+
+    expenses = get_expenses_by_user(user_id, start_date, end_date)
     total = sum(expense["amount"] for expense in expenses)
     breakdown = [
         {
@@ -175,7 +199,7 @@ def profile():
             "count": row["count"],
             "percent": round(row["total"] / total * 100) if total else 0,
         }
-        for row in get_category_totals(user_id)
+        for row in get_category_totals(user_id, start_date, end_date)
     ]
     average = total / len(expenses) if expenses else 0
     return render_template(
@@ -186,6 +210,8 @@ def profile():
         average=average,
         breakdown=breakdown,
         advice=build_advice(breakdown, total),
+        start_date=start_date,
+        end_date=end_date,
     )
 
 
