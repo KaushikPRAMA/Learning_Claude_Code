@@ -457,6 +457,38 @@ a { color: inherit; text-decoration: none; }
 
 .form-input::placeholder { color: var(--ink-faint); }
 
+.password-field { position: relative; }
+
+.password-field .form-input { padding-right: 2.75rem; }
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem;
+    background: none;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--ink-muted);
+    cursor: pointer;
+}
+
+.password-toggle:hover { color: var(--ink); }
+
+.password-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.password-toggle svg { width: 18px; height: 18px; }
+
+.password-toggle .icon-eye-off { display: none; }
+
+.password-toggle[aria-pressed="true"] .icon-eye { display: none; }
+
+.password-toggle[aria-pressed="true"] .icon-eye-off { display: block; }
+
 .btn-submit {
     width: 100%;
     padding: 0.7rem;
