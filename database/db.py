@@ -133,21 +133,49 @@ def get_user_by_id(user_id):
         conn.close()
 
 
-def get_expenses_by_user(user_id, start_date=None, end_date=None):
-    """Return expenses for user_id, newest first.
+def _expense_filters(user_id, start_date, end_date, category, min_amount, max_amount):
+    """Return (where_sql, params) for the profile filters.
 
-    start_date and end_date are optional inclusive ISO (YYYY-MM-DD) bounds.
-    Passing None leaves that side unbounded.
+    Every optional filter is a `? IS NULL OR ...` pair, so passing None leaves
+    that filter off. Bounds are inclusive.
     """
+    where_sql = (
+        "WHERE user_id = ? "
+        "AND (? IS NULL OR date >= ?) "
+        "AND (? IS NULL OR date <= ?) "
+        "AND (? IS NULL OR category = ?) "
+        "AND (? IS NULL OR amount >= ?) "
+        "AND (? IS NULL OR amount <= ?) "
+    )
+    params = (
+        user_id,
+        start_date, start_date,
+        end_date, end_date,
+        category, category,
+        min_amount, min_amount,
+        max_amount, max_amount,
+    )
+    return where_sql, params
+
+
+def get_expenses_by_user(
+    user_id, start_date=None, end_date=None, category=None, min_amount=None, max_amount=None
+):
+    """Return every expense for user_id that matches the filters, newest first.
+
+    Filters are optional; None leaves that filter off. The caller decides how
+    many rows to show.
+    """
+    where_sql, params = _expense_filters(
+        user_id, start_date, end_date, category, min_amount, max_amount
+    )
     conn = get_db()
     try:
         return conn.execute(
             "SELECT id, amount, category, date, description FROM expenses "
-            "WHERE user_id = ? "
-            "AND (? IS NULL OR date >= ?) "
-            "AND (? IS NULL OR date <= ?) "
-            "ORDER BY date DESC, id DESC",
-            (user_id, start_date, start_date, end_date, end_date),
+            + where_sql
+            + "ORDER BY date DESC, id DESC",
+            params,
         ).fetchall()
     finally:
         conn.close()
@@ -168,22 +196,24 @@ def insert_expense(user_id, amount, category, date, description):
         conn.close()
 
 
-def get_category_totals(user_id, start_date=None, end_date=None):
-    """Return per-category totals for user_id, largest first.
+def get_category_totals(
+    user_id, start_date=None, end_date=None, category=None, min_amount=None, max_amount=None
+):
+    """Return per-category totals for user_id over the matching expenses, largest first.
 
-    start_date and end_date are optional inclusive ISO (YYYY-MM-DD) bounds.
-    Passing None leaves that side unbounded.
+    Filters are optional; None leaves that filter off.
     """
+    where_sql, params = _expense_filters(
+        user_id, start_date, end_date, category, min_amount, max_amount
+    )
     conn = get_db()
     try:
         return conn.execute(
             "SELECT category, SUM(amount) AS total, COUNT(*) AS count "
             "FROM expenses "
-            "WHERE user_id = ? "
-            "AND (? IS NULL OR date >= ?) "
-            "AND (? IS NULL OR date <= ?) "
-            "GROUP BY category ORDER BY total DESC",
-            (user_id, start_date, start_date, end_date, end_date),
+            + where_sql
+            + "GROUP BY category ORDER BY total DESC",
+            params,
         ).fetchall()
     finally:
         conn.close()
@@ -213,6 +243,23 @@ def update_expense(expense_id, user_id, amount, category, date, description):
             "UPDATE expenses SET amount = ?, category = ?, date = ?, description = ? "
             "WHERE id = ? AND user_id = ?",
             (amount, category, date, description, expense_id, user_id),
+        )
+        conn.commit()
+        return cursor.rowcount
+    finally:
+        conn.close()
+
+
+def delete_expense(expense_id, user_id):
+    """Delete one expense owned by user_id.
+
+    Returns the number of rows deleted (0 if the id is missing or not owned).
+    """
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            "DELETE FROM expenses WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
         )
         conn.commit()
         return cursor.rowcount

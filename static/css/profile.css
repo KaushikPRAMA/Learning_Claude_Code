@@ -113,6 +113,30 @@
     font-variant-numeric: tabular-nums;
 }
 
+.show-controls {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.show-controls .form-input {
+    min-width: 0;
+}
+
+.row-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.row-actions form {
+    margin: 0;
+}
+
+.row-actions button.btn-ghost {
+    font: inherit;
+    cursor: pointer;
+}
+
 .category-pill {
     display: inline-block;
     background: var(--accent-2-light);
