@@ -17,6 +17,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import (
     create_user,
+    delete_expense as delete_expense_row,
     get_category_totals,
     get_db,
     get_expense_by_id,
@@ -179,6 +180,68 @@ def read_date_arg(name):
     return raw
 
 
+EXPENSE_CATEGORIES = (
+    "Food",
+    "Transport",
+    "Bills",
+    "Health",
+    "Entertainment",
+    "Shopping",
+    "Other",
+)
+AMOUNT_PATTERN = re.compile(r"\d+(\.\d{1,2})?")
+MAX_AMOUNT = Decimal("1000000")
+MAX_DESCRIPTION_LENGTH = 200
+DEFAULT_ROW_LIMIT = 5
+MAX_CUSTOM_ROW_LIMIT = 1000
+
+
+def read_category_arg():
+    """Return a valid category from the query string, or None if blank."""
+    raw = request.args.get("category", "").strip()
+    if not raw:
+        return None
+    if raw not in EXPENSE_CATEGORIES:
+        abort(400)
+    return raw
+
+
+def read_amount_filter(name):
+    """Return a non-negative amount filter as a float, or None if blank.
+
+    Aborts with 400 for anything that is not a plain amount.
+    """
+    raw = request.args.get(name, "").strip()
+    if not raw:
+        return None
+    if not AMOUNT_PATTERN.fullmatch(raw):
+        abort(400)
+    amount = Decimal(raw)
+    if amount > MAX_AMOUNT:
+        abort(400)
+    return float(amount)
+
+
+def read_row_limit():
+    """Return how many expense rows to list, or None for all.
+
+    A typed custom number wins over the dropdown. Aborts with 400 for anything
+    else.
+    """
+    custom = request.args.get("custom_limit", "").strip()
+    if custom:
+        if not custom.isdigit() or not 1 <= int(custom) <= MAX_CUSTOM_ROW_LIMIT:
+            abort(400)
+        return int(custom)
+
+    choice = request.args.get("limit", "").strip() or str(DEFAULT_ROW_LIMIT)
+    if choice == "all":
+        return None
+    if choice in ("5", "10", "20"):
+        return int(choice)
+    abort(400)
+
+
 @app.route("/profile")
 def profile():
     user_id = session.get("user_id")
@@ -195,8 +258,19 @@ def profile():
     if start_date and end_date and start_date > end_date:
         abort(400)
 
-    expenses = get_expenses_by_user(user_id, start_date, end_date)
-    total = sum(expense["amount"] for expense in expenses)
+    category = read_category_arg()
+    min_amount = read_amount_filter("min_amount")
+    max_amount = read_amount_filter("max_amount")
+    if min_amount is not None and max_amount is not None and min_amount > max_amount:
+        abort(400)
+
+    row_limit = read_row_limit()
+
+    matching = get_expenses_by_user(
+        user_id, start_date, end_date, category, min_amount, max_amount
+    )
+    expenses = matching if row_limit is None else matching[:row_limit]
+    total = sum(expense["amount"] for expense in matching)
     breakdown = [
         {
             "category": row["category"],
@@ -204,34 +278,31 @@ def profile():
             "count": row["count"],
             "percent": round(row["total"] / total * 100) if total else 0,
         }
-        for row in get_category_totals(user_id, start_date, end_date)
+        for row in get_category_totals(
+            user_id, start_date, end_date, category, min_amount, max_amount
+        )
     ]
-    average = total / len(expenses) if expenses else 0
+    average = total / len(matching) if matching else 0
     return render_template(
         "profile.html",
         user=user,
         expenses=expenses,
+        matching_count=len(matching),
         total=total,
         average=average,
         breakdown=breakdown,
         advice=build_advice(breakdown, total),
         start_date=start_date,
         end_date=end_date,
+        categories=EXPENSE_CATEGORIES,
+        category=category,
+        min_amount=min_amount,
+        max_amount=max_amount,
+        min_amount_raw=request.args.get("min_amount", "").strip(),
+        max_amount_raw=request.args.get("max_amount", "").strip(),
+        row_limit=row_limit,
+        custom_limit=request.args.get("custom_limit", "").strip(),
     )
-
-
-EXPENSE_CATEGORIES = (
-    "Food",
-    "Transport",
-    "Bills",
-    "Health",
-    "Entertainment",
-    "Shopping",
-    "Other",
-)
-AMOUNT_PATTERN = re.compile(r"\d+(\.\d{1,2})?")
-MAX_AMOUNT = Decimal("1000000")
-MAX_DESCRIPTION_LENGTH = 200
 
 
 def validate_expense_form(form):
@@ -354,9 +425,16 @@ def edit_expense(id):
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/delete")
+@app.route("/expenses/<int:id>/delete", methods=["POST"])
 def delete_expense(id):
-    return "Delete expense — coming in Step 9"
+    user_id = session.get("user_id")
+    if user_id is None:
+        return redirect(url_for("login"))
+
+    if delete_expense_row(id, user_id) == 0:
+        abort(404)
+
+    return redirect(url_for("profile"))
 
 
 if __name__ == "__main__":
